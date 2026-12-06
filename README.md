@@ -8,13 +8,13 @@
 
 **What the QAPINN does here.** My quantum-assisted PINN (QAPINN) feeds the inputs (x, t) into a 4-qubit circuit, simulated on an ordinary computer, and passes the circuit's four expectation values to a small classical network that outputs the solution u(x, t). It never runs on quantum hardware.
 
-**Where this comes from.** It started as our team project for the BQP WISER Summer Challenge 2026, where we built a classical PINN and a QAPINN and ran ablations over encoding, qubit count, circuit depth, entanglement, optimiser and collocation density (those original results are carried over as reported, not re-audited here). The `experiments/indoml-round2` branch holds the follow-up I did afterwards: classical networks matched in size to the QAPINN, repeated seeds, classical preprocessing, a larger-head QAPINN, and spatial and Fourier-spectrum comparisons against a numerical reference solution.
+**Project background.** It started as our team project for the BQP WISER Summer Challenge 2026, where we built a classical PINN and a QAPINN and ran ablations over encoding, qubit count, circuit depth, entanglement, optimiser and collocation density (those original results are carried over as reported, not re-audited here). The `experiments/indoml-round2` branch holds the follow-up I did afterwards: classical networks matched in size to the QAPINN, repeated seeds, classical preprocessing, a larger-head QAPINN, and spatial and Fourier-spectrum comparisons against a numerical reference solution.
 
-**Main finding.** In the matched-size comparison (85 trainable parameters each), the classical PINN beat the QAPINN on all three error measures: global error 21.31% vs 47.02%, error in the shock region 53.71% vs 78.79%, and Fourier-spectrum error 8.80% vs 33.45%. I am not claiming any quantum advantage, and nothing here shows that the quantum circuit removes spectral bias or helps in general.
+**Main finding.** In the matched-size comparison (85 trainable parameters each), the classical PINN performed better than the QAPINN on all three error measures: global error (21.31% vs 47.02%), shock-region error (53.71% vs 78.79%), and Fourier-spectrum error (8.80% vs 33.45%). These results do not demonstrate a quantum advantage or show that the quantum circuit improves high-frequency learning.
 
-**An important qualification.** That comparison is one run per model. The two models have the same parameter count, and the classical run's seed (42) and schedule are confirmed from the code. The QAPINN run's seed, training schedule and exact evaluation version are not independently confirmed, so I treat it as matched in size, not as a fully controlled comparison (Section 6 has the details).
+**About this comparison.** This comparison consists of one run per model. Both models have 85 trainable parameters, and the classical run's seed (42) and training schedule are confirmed from the code. I could not independently confirm the QAPINN run's seed, training schedule or exact evaluation version. So, while the models are matched in parameter count, the comparison is not fully controlled. The details are discussed in Section 6.
 
-**What is unresolved.** How much of the QAPINN's behaviour comes from the quantum representation itself, as opposed to capacity, preprocessing and training budget. Some of the three-seed results (B107 and Q109) are unverified, some QAPINN training budgets are unconfirmed, and the reference solution is not validated in the repository. The next planned experiment is an exact fixed-capacity comparison of quantum-side preprocessing on and off (Section 9).
+**What still needs to be tested.** I still need to separate the effect of the quantum representation from differences in model capacity, preprocessing and training budget. Some three-seed results (B107 and Q109) have not been verified, and some QAPINN training budgets remain unconfirmed. The reference solution also needs further validation. My next experiment will compare quantum-side preprocessing with and without the preprocessing block, while keeping model capacity fixed (Section 9).
 
 ### Reading guide
 
@@ -65,9 +65,9 @@ The reference solution (`reference_solution.py`) uses second-order central diffe
 
 With the problem defined, here are the models I compared and how each one is built.
 
-### How to read the evidence in this README
+### How I report the results in this README
 
-Because several results here are firmer than others, I label them in plain words:
+Different results have different levels of verification. I use the following labels throughout the README:
 
 | Label | Meaning |
 |---|---|
@@ -226,15 +226,15 @@ flowchart TD
 
 The colours show how far a step has been completed and checked, not whether its results are good. **Green**: completed, and supported by code or metrics files in the repository that I checked. **Blue**: completed, but the original results have not been re-audited in this README (the WISER ablations). **Yellow**: completed with open caveats, so only partly verified. **Dashed grey**: planned, not yet run. Step 7 is yellow because the B107 and Q109 three-seed numbers are reported but not cross-checked and some QAPINN training budgets are unconfirmed. Step 8 is yellow because I have only looked closely at the Q109 figures. Steps 1 to 4 were done as a team and steps 6 to 9 are the round-2 work; step 5 is drawn between the two phases and is not attributed to either. The arrows show the order in the project history; they do not mean one step caused or validated the next. Section 9 lists two smaller planned items that are not drawn here (an architecture-matched classical control and checkpoint hygiene).
 
-**The original WISER work** (steps 1–4) was a team project: Meenakshi R., Krishna Priya Kaku and Mallampati Geethika. We built the classical PINN and the QAPINN and ran ablations over encoding strategy, qubit count, circuit depth, entanglement topology, optimiser (Adam versus Adam then L-BFGS) and collocation density. Those results are carried over from the original report; I have not re-checked them against the saved metrics files while preparing this README. The report and presentation are in `report/` and `presentation/` (listed in the repository layout; I did not re-open them here).
+**The original WISER work** (steps 1–4) was a team project: Meenakshi R., Krishna Priya Kaku and Mallampati Geethika. We built the classical PINN and the QAPINN and ran ablations over encoding strategy, qubit count, circuit depth, entanglement topology, optimiser (Adam versus Adam then L-BFGS) and collocation density. Those results are carried over from the original report; I have not re-checked them against the saved metrics files while preparing this README. The original report and presentation are available in: report/ and presentation/ .
 
-**The round-2 work** (steps 6–9) is what this branch adds. The original comparison had two limitations that get in the way of reading it as quantum versus classical: the classical baseline had 16,897 parameters against 85 for the QAPINN, and `config_b.py` sets a reduced default training budget for the QAPINN (whether the actual WISER runs used it is not independently confirmed). The round-2 experiments were built to address these. So I built small classical networks at the QAPINN's parameter counts, ran repeated seeds, and added preprocessing and a larger-head QAPINN to see what changes.
+**The round-2 work** (steps 6–9) is what this branch adds. The original comparison had two limitations that get in the way of reading it as quantum versus classical: the classical baseline had 16,897 parameters against 85 for the QAPINN, and `config_b.py` sets a reduced default training budget for the QAPINN (whether the actual WISER runs used it is not independently confirmed). To address these limitations, I added smaller classical networks with parameter counts closer to the QAPINN, repeated-seed experiments, preprocessing and a larger QAPINN head.
 
 ## 6. Results: the original comparison and what changed
 
 ### The original result
 
-*Takeaway:* in the original WISER comparison the QAPINN was far less accurate than the large classical network.
+*Main observation:* in the original WISER comparison the QAPINN was far less accurate than the large classical network.
 
 The original comparison was not close. These are the WISER numbers, carried over as reported:
 
@@ -248,7 +248,7 @@ The original comparison was not close. These are the WISER numbers, carried over
 
 ### A fairer first comparison: 85 parameters each
 
-*Takeaway:* with a classical network of the same size as the QAPINN, the classical model is still clearly ahead, though the gap is much smaller than in the original table.
+*Main observation:* with a classical network of the same size as the QAPINN, the classical model is still clearly ahead, though the gap is much smaller than in the original table.
 
 | Metric | Classical A85 | QAPINN Q85 |
 |---|---:|---:|
@@ -266,7 +266,7 @@ This is **one run per model**, and I want to be precise about what is and is not
 
 ### Three seeds, and where the picture gets muddier
 
-*Takeaway:* the classical models stay ahead on average, but the spread between seeds is large and some rows have a weaker evidence status, so read the tables together with their labels.
+*Main observation:* the classical models stay ahead on average, but the spread between seeds is large and some rows have a weaker evidence status, so read the tables together with their labels.
 
 Seeds 42, 7 and 99. All numbers are relative L2 errors in %, shown as mean ± **population** standard deviation (ddof = 0, as `exp2_full_summary.py` computes it). Sample SDs would be about 22% larger. With three runs these are descriptive, not significance tests. The Q85 "seed 42" run is the single run from the previous section, which I have placed in the seed-42 column on the assumption that it used seed 42 (not recorded).
 
@@ -308,7 +308,7 @@ For Q85 the seed-42 run took roughly 4.7–5.2 times longer than seeds 7 and 99.
 
 ### What I take from this
 
-Here is the story in plain terms, with the confounds left in.
+The main patterns I see in these results are:
 
 1. **Classical is ahead of the QAPINN in the comparisons I can verify.** Among the verified rows, classical means are lower than QAPINN means on all three metrics. Seed by seed, A85 beats Q85 on every metric, and on global and Fourier error every A107 run beats every Q107 run. On shock-region error that is not true: two A107 runs (79.6% and 83.3%) are worse than every Q107 run (67.8–76.4%), so the shock-region ordering of A107 against Q107 rests on the means.
 2. **Seed variation in the classical models is large.** A85's shock-region error ranges from 15% to 54% across three seeds, so any single-run number should be read with that spread in mind.
@@ -316,8 +316,6 @@ Here is the story in plain terms, with the confounds left in.
 4. **Classical preprocessing at 107 parameters looks helpful for the shock.** B107 and A107 have the same number of parameters. At seed 42 (verified), B107's shock-region error is 40.3% against 79.6% for A107, with similar global and Fourier error. The reported three-seed aggregate points the same way (36.54% against 66.04%), but two of its three inputs are not verified. This comparison isolates "spend 22 of the 107 parameters on a preprocessing front-end" versus "spend them on a differently shaped network". It does not isolate preprocessing by itself, because the two bodies are different architectures. So I treat it as a promising pointer for the shock region, not a measured preprocessing effect.
 5. **On the quantum side the picture is murkier.** Going from Q85 to Q109 to Q107, the errors in the table fall step by step (Q85 → Q109: −5.34, −8.70 and −13.80 points on global, shock and Fourier error; Q109 → Q107: −2.08, −3.56 and −5.26; computed). But the Q109 aggregate is unverified, some training budgets are unconfirmed (see the warning above), and Q109 versus Q107 differs in head size, preprocessing and the input-rescaling quirk in implementation note 2. So I cannot say how much of any improvement comes from capacity, how much from preprocessing, and how much from training budget.
 6. **Capacity pushes in opposite directions on the two sides**: classical error rose with parameters, QAPINN error fell. Both comparisons are confounded as above, and none of my experiments explains the asymmetry.
-
-None of this supports a general quantum advantage, and I am not claiming one.
 
 ## 7. Spatial and spectral behaviour
 
@@ -415,7 +413,7 @@ The last command is my reconstruction from the code and the metrics file name. I
 - `main_a_matched.py` and `main_b.py` write to names derived from `MODEL_NAME` (use `--run_name` with `main_b.py`). `train.py` deletes an existing loss-history CSV at the start of a fresh run, and checkpoints are overwritten.
 - `exp2_full_summary.py` overwrites `exp2_2x2_summary_3seed.json`.
 
-Re-running classical A85 seed 42 reproduces its metrics exactly (CPU, float32). I have no equivalent check for the QAPINN runs.
+I re-ran classical A85 with seed 42 and reproduced its metrics exactly using CPU and float32. I have not performed the same check for the QAPINN runs.
 
 **Outputs** go to `outputs/`: `metrics/` (one JSON per run, plus `exp1_matched_seeds_summary.{json,csv}`, `exp2_2x2_summary.json` and `exp2_2x2_summary_3seed.json`), `figures/<MODEL_NAME>/` (heatmap, snapshots, loss history and Fourier spectrum per run), `logs/`, `checkpoints/`, and `reference/burgers_reference.npz` (the cached reference solution). `spectral_comparison.py` writes `outputs/figures/spectral_comparison_all_models.png`.
 
