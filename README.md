@@ -12,9 +12,9 @@
 
 **Main finding.** In the matched-size comparison (85 trainable parameters each), the classical PINN performed better than the QAPINN on all three error measures: global error (21.31% vs 47.02%), shock-region error (53.71% vs 78.79%), and Fourier-spectrum error (8.80% vs 33.45%). These results do not demonstrate a quantum advantage or show that the quantum circuit improves high-frequency learning.
 
-**About this comparison.** This comparison consists of one run per model. Both models have 85 trainable parameters, and the classical run's seed (42) and training schedule are confirmed from the code. I could not independently confirm the QAPINN run's seed, training schedule or exact evaluation version. So, while the models are matched in parameter count, the comparison is not fully controlled. The details are discussed in Section 6.
+**About this comparison.** This comparison consists of one run per model. Both models have 85 trainable parameters. The classical run's seed (42) and training schedule are confirmed. The QAPINN run log confirms the same nominal training schedule and training-point counts, but its random seed was not recorded. The exact evaluation-code version used for the QAPINN run is also not independently confirmed. The models are therefore matched in parameter count and nominal training schedule, but the comparison is not fully controlled. The QAPINN run took 6,913.9 seconds, compared with 241.9 seconds for the classical run. The details are discussed in Section 6.
 
-**What still needs to be tested.** I still need to separate the effect of the quantum representation from differences in model capacity, preprocessing and training budget. Some three-seed results (B107 and Q109) have not been verified, and some QAPINN training budgets remain unconfirmed. The reference solution also needs further validation. My next experiment will compare quantum-side preprocessing with and without the preprocessing block, while keeping model capacity fixed (Section 9).
+**What still needs to be tested.** I still need to separate the effect of the quantum representation from differences in model capacity, preprocessing and training budget. Some three-seed results (B107 and Q109) have not been verified. The Q85 repeated-seed runs also use different training budgets, and the schedules of some other QAPINN runs remain unconfirmed. The reference solution needs further validation. My next experiment will compare quantum-side preprocessing with and without the preprocessing block, while keeping model capacity fixed (Section 9).
 
 ### Reading guide
 
@@ -261,7 +261,9 @@ The original comparison was not close. These are the WISER numbers, carried over
 This is **one run per model**, and I want to be precise about what is and is not confirmed:
 
 - *The classical run is confirmed from source.* `config_a_matched.py` sets 10,000 collocation points, 200 initial and 2 × 200 boundary points, 8,000 Adam epochs (lr 1e-3, halved every 2,000) and up to 2,000 L-BFGS iterations. The seed is 42.
-- *The QAPINN run is matched in intent, not independently confirmed.* I do not have its run log or the original launch command, and its metrics file records wall times and best loss but neither the schedule nor the seed. Running `main_b.py --match_model_a` would use the same collocation count, Adam schedule and L-BFGS limit as the classical run, but I cannot verify that this is how it was run, or that it used seed 42. The parameter count (85) is verified. I also cannot confirm which version of `evaluate.py` was used for that run; the metric definitions in Section 4 are those of the current repository.
+
+- *The QAPINN run is confirmed from its run log for the nominal schedule and training-point counts.* outputs/logs/amplitude_matched_budget_run.log records 10,000 collocation points, 200 initial-condition points, 200 points per boundary, 8,000 Adam epochs and 2,000 L-BFGS iterations. These match the classical run's nominal schedule. However, the QAPINN random seed was not recorded, and I cannot independently establish the exact version of evaluate.py used for this run. The run took 6,913.9 seconds in total (Adam: 5,728.9 s; L-BFGS: 1,184.8 s), compared with 241.9 seconds for the classical run. Matching the nominal schedule does not mean matching computational cost.
+
 - Other diagnostics do not all rank the models the same way (verified). The classical model has lower mean absolute error (0.067 versus 0.176) and lower mean and RMS PDE residual (0.080 / 0.123 versus 0.147 / 0.202). The QAPINN has lower *maximum* absolute error (0.945 versus 1.441) and lower maximum residual (0.99 versus 2.23). My guess is that a sharp but misplaced shock produces a large pointwise error, whereas a smoothed profile caps it, so a lower maximum error does not mean a better reconstruction (hypothesis).
 
 ### Three seeds, and where the picture gets muddier
@@ -405,7 +407,7 @@ python exp2_full_summary.py
 python main_b.py --encoding amplitude --match_model_a --run_name amplitude_matched_budget
 ```
 
-The last command is my reconstruction from the code and the metrics file name. It would give the 85-parameter amplitude QAPINN with the full schedule and the output path `amplitude_matched_budget_metrics.json`, but I cannot confirm that the original run was launched this way. The commands and budgets for the `amplitude_seed7`, `amplitude_seed99` and `preprocessed_amplitude*` runs are not recorded either. QAPINN runs are slow: the Q85 matched-budget run recorded 6,914 s, about 1.9 hours.
+The last command is my reconstruction from the code and the metrics file name. It would give the 85-parameter amplitude QAPINN with the full schedule and the output path `amplitude_matched_budget_metrics.json`. The run log now confirms that the QAPINN used the full nominal schedule, but I cannot confirm that this exact command was used to launch the original run, or establish its random seed. The commands and budgets for the `amplitude_seed7`, `amplitude_seed99` and `preprocessed_amplitude*` runs are not recorded either. QAPINN runs are slow: the Q85 matched-budget run recorded 6,913.9 seconds, about 1.9 hours.
 
 **Overwrite warnings:**
 
